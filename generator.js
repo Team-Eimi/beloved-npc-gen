@@ -491,7 +491,12 @@
     return result;
   }
   function visibleResistances(resistances) {
-    return resistances.filter(resistance => !/:\s*0%$/.test(resistance));
+    return resistances.filter(resistance => !/:\s*0%$/.test(resistance)).map(resistance => {
+      const match = resistance.match(/^(.+?) (Resistance|Vulnerability)(?::\s*-?\d+%)?$/);
+      if (!match) return resistance;
+      const description = rules.resistanceDescriptions?.[match[1]]?.[match[2].toLowerCase()];
+      return description ? `${resistance}: ${description}` : resistance;
+    });
   }
   function generateArmedWeapon(random = Math.random) {
     const weapons = rules.weapons.groups.flatMap(({ names, ...properties }) => names.map(name => ({ name, ...properties })));

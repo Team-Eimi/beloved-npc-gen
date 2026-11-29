@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const monster = require('./monster.js');
 const data = require('./data/monsters.json');
+const rolls = require('./data/rolls.json');
 
 function sequence(values, fallback = 0) {
   let index = 0;
@@ -22,6 +23,10 @@ test('monster data lists match the supplied tables', () => {
   assert.equal(data.boss.length, 13);
   assert.equal(data.animal.length, 36);
   assert.equal(data.trait.length, 71);
+  assert.deepEqual(rolls.resistances, [
+    'Damage', 'Limb Damage', 'Magical', 'Poison', 'Fall', 'Fear', 'Charm',
+    'Fire', 'Frost', 'Darkness', 'Light', 'Insomnia', 'Electric', 'Frenzy'
+  ]);
   assert.deepEqual(Object.fromEntries(Object.entries(data.magic).map(([school, skills]) => [school, skills.length])), {
     Light: 8, Darkness: 8, Fire: 10, Water: 12, Earth: 11, Wind: 10, Electricity: 10,
     Blood: 11, Martial: 11, Omniscient: 5, Ascendant: 2
@@ -223,7 +228,7 @@ test('ordinary monsters roll each natural attack and hide zero resistance defaul
   for (const [index, attack] of attacks.entries()) {
     const result = monster.generate({ level: 20 }, sequence([LEVEL_23, ...Array(6).fill(0), ANIMAL, pick(7, 36), ...cannibalistic, pick(index, attacks.length)]));
     assert.deepEqual(result.attack, attack);
-    assert.equal(result.resistancesAndVulnerabilities.length, 12);
+    assert.equal(result.resistancesAndVulnerabilities.length, 14);
     assert.ok(!monster.format(result).includes('Resistances & Vulnerabilities:'));
     assert.ok(!monster.sections(result).some(section => section.label === 'Resistances & Vulnerabilities:'));
     assert.ok(monster.format(result).includes(`Attack: ${attack.name} (+${attack.damage} damage)`));
@@ -235,7 +240,7 @@ test('monster output shows nonzero resistances and vulnerabilities only', () => 
   result.resistancesAndVulnerabilities[0] = 'Damage Resistance: 25%';
   result.resistancesAndVulnerabilities[1] = 'Limb Damage Resistance: -10%';
   const section = monster.sections(result).find(value => value.label === 'Resistances & Vulnerabilities:');
-  assert.equal(section.text, 'Damage Resistance: 25%\nLimb Damage Resistance: -10%');
+  assert.equal(section.text, 'Damage Resistance: 25%: Resistance to taking physical attacks. Effectively doubles Defense against them.\nLimb Damage Resistance: -10%: Resistance to taking Limb Damage upon being attacked. Instead of 1/5 their CON, they take Limb Damage after taking damage equal to 1/10 of their CON.');
   assert.ok(monster.format(result).includes(section.text));
 });
 

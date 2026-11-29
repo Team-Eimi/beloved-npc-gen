@@ -45,6 +45,7 @@ test('character output hides zero resistances but shows nonzero values and the g
     'Damage Resistance: 0%', 'Limb Damage Resistance: 0%', 'Magical Resistance: 0%',
     'Poison Resistance: 0%', 'Fall Resistance: 0%', 'Fear Resistance: 0%',
     'Charm Resistance: 0%', 'Fire Resistance: 0%', 'Frost Resistance: 0%',
+    'Darkness Resistance: 0%', 'Light Resistance: 0%',
     'Insomnia Resistance: 0%', 'Electric Resistance: 0%', 'Frenzy Resistance: 0%'
   ]);
   assert.ok(!generator.format(npc).includes('Resistances & Vulnerabilities:'));
@@ -52,8 +53,23 @@ test('character output hides zero resistances but shows nonzero values and the g
   npc.resistancesAndVulnerabilities[0] = 'Damage Resistance: 25%';
   npc.resistancesAndVulnerabilities[1] = 'Limb Damage Resistance: -10%';
   const text = generator.format(npc);
-  assert.ok(text.includes('Resistances & Vulnerabilities:\nDamage Resistance: 25%\nLimb Damage Resistance: -10%'));
+  assert.ok(text.includes('Resistances & Vulnerabilities:\nDamage Resistance: 25%: Resistance to taking physical attacks. Effectively doubles Defense against them.\nLimb Damage Resistance: -10%: Resistance to taking Limb Damage upon being attacked. Instead of 1/5 their CON, they take Limb Damage after taking damage equal to 1/10 of their CON.'));
   assert.ok(!text.includes('Resistance: 0%'));
+  assert.ok(!text.includes('Resistance: 0%'));
+});
+
+test('resistance descriptions switch between resistance and vulnerability states', () => {
+  for (const [name, descriptions] of Object.entries(rolls.resistanceDescriptions)) {
+    const [resistance, vulnerability] = generator.visibleResistances([
+      `${name} Resistance: 10%`,
+      `${name} Vulnerability`
+    ]);
+    assert.ok(resistance.endsWith(descriptions.resistance), name);
+    if (descriptions.vulnerability) assert.ok(vulnerability.endsWith(descriptions.vulnerability), name);
+    else assert.equal(vulnerability, `${name} Vulnerability`, name);
+  }
+  assert.ok(rolls.resistances.includes('Darkness'));
+  assert.ok(rolls.resistances.includes('Light'));
 });
 
 test('NPC combat substats use the same floored stat derivations as monsters', () => {
@@ -654,7 +670,10 @@ test('Human base traits include two distinct temperaments, and overlapping resis
   const npc = generator.generate(options, sequence([0.5, (idiotIndex + 0.5) / rolls.temperaments.length, (braveIndex + 0.5) / remaining.length], 0.9999));
   assert.deepEqual(npc.traitRolls.map(item => item.category), ['beauty', 'temperament', 'temperament']);
   assert.deepEqual(npc.traitRolls.slice(1).map(item => item.effect.name), ['Idiot', 'Brave']);
-  assert.deepEqual(generator.visibleResistances(npc.resistancesAndVulnerabilities), ['Fear Resistance: 30%', 'Charm Resistance: 10%']);
+  assert.deepEqual(generator.visibleResistances(npc.resistancesAndVulnerabilities), [
+    'Fear Resistance: 30%: Resistance to magical fear or otherwise. If something were to cause fear, the target may double their Resist to resist it.',
+    'Charm Resistance: 10%: Resistance to being charmed or seduced, magical or otherwise. Seduction rolls against the target must be a critical success to work. To combat magical charm, the target may treat their own Resist as double.'
+  ]);
 });
 
 test('Human non-profession title chance is 30%', () => {
@@ -891,7 +910,10 @@ test('Skeleton traits and inherited fixed skills, removals and resistance effect
   const base = undeadAtLevel('Skeleton', 10, 1);
   assert.ok(base.traits.some(trait => trait.startsWith('Slow:')));
   assert.ok(base.traits.some(trait => trait.startsWith('Undead:')));
-  assert.deepEqual(generator.visibleResistances(base.resistancesAndVulnerabilities), ['Magical Resistance: 100%', 'Damage Vulnerability']);
+  assert.deepEqual(generator.visibleResistances(base.resistancesAndVulnerabilities), [
+    'Magical Resistance: 100%: Resistance to taking magical damage. Effectively doubles Resist against it.',
+    'Damage Vulnerability: When Vulnerable, they take double physical damage.'
+  ]);
   const corpse = undeadAtLevel('Walking Corpse', 10, 1);
   assert.ok(corpse.traits.some(trait => trait.startsWith('Undead:')));
   assert.ok(!corpse.traits.some(trait => /^(Slow|Bony|Fragile):/.test(trait)));
@@ -918,7 +940,7 @@ test('Archer randomly receives one arrow skill and one ranged weapon at +30%', (
     assert.deepEqual(npc.skillWeapons.map(value => [value.name, value.skillPercent]), [[weapon, 50]]);
     assert.deepEqual(npc.skills.filter(skill => skill.startsWith('Combat:')), [`Combat: Weapon (${weapon}) +50%`]);
     assert.ok(generator.format(npc).includes(`${weapon} (+${damage} damage, Weapon skill: +50%)`));
-    assert.ok(generator.visibleResistances(npc.resistancesAndVulnerabilities).includes('Damage Vulnerability'));
+    assert.ok(generator.visibleResistances(npc.resistancesAndVulnerabilities).some(value => value.startsWith('Damage Vulnerability')));
   }
 });
 
@@ -926,9 +948,9 @@ test('Shield resistances increase strictly above level 15 and retain Skeleton de
   for (const [level, amount] of [[15, 30], [16, 40]]) {
     const npc = undeadAtLevel('Shield Skeleton', 20, level);
     const visible = generator.visibleResistances(npc.resistancesAndVulnerabilities);
-    for (const name of ['Damage', 'Limb Damage', 'Poison', 'Fire', 'Frost', 'Electric']) assert.ok(visible.includes(`${name} Resistance: ${amount}%`));
-    assert.ok(visible.includes('Magical Resistance: 100%'));
-    assert.ok(visible.includes('Damage Vulnerability'));
+    for (const name of ['Damage', 'Limb Damage', 'Poison', 'Fire', 'Frost', 'Electric']) assert.ok(visible.some(value => value.startsWith(`${name} Resistance: ${amount}%`)));
+    assert.ok(visible.some(value => value.startsWith('Magical Resistance: 100%')));
+    assert.ok(visible.some(value => value.startsWith('Damage Vulnerability')));
   }
 });
 
@@ -1319,6 +1341,16 @@ test('Forsaken is available as a title and always starts at level 1', () => {
   }
 });
 
+test('Prodigal is available as a level-1 title', () => {
+  const index = rolls.titles.entries.findIndex(entry => entry.name === 'Prodigal');
+  const selection = { age: 40, rolls: { titles: 1 } };
+  const result = generator.generateTitles(selection, {}, sequence([
+    0.5,
+    (index + 0.5) / rolls.titles.entries.length
+  ]));
+  assert.deepEqual(result, ['Prodigal (Level 1): When charging spells, only two turns are needed.']);
+});
+
 test('relationship tables cover every level and retain boundary outcomes', () => {
   for (let level = -50; level <= 50; level++) {
     const results = generator.generateRelationships(() => (level + 50.5) / 101);
@@ -1398,11 +1430,16 @@ test('temperament applies immediate stats, category skill bonuses, and vulnerabi
     const npc = generator.generate({ type: 'DRAGON', age: 25, traitCategories: ['temperament'] }, sequence([(index + 0.5) / rolls.temperaments.length], 0));
     assert.equal(npc.stats.CHA, 35);
     assert.deepEqual(npc.skills, ['Emotional Intelligence: Insight +22%', 'Emotional Intelligence: Deception +22%']);
-    assert.deepEqual(generator.visibleResistances(npc.resistancesAndVulnerabilities), ['Charm Vulnerability']);
+    assert.deepEqual(generator.visibleResistances(npc.resistancesAndVulnerabilities), [
+      'Charm Vulnerability: When vulnerable, the opponent may double their stat to charm.'
+    ]);
     assert.ok(generator.format(npc).includes('Temperaments:\nHeartfelt:'));
     const sturdyIndex = rolls.temperaments.findIndex(item => item.name === 'Sturdy');
     const sturdy = generator.generate({ type: 'DRAGON', age: 25, traitCategories: ['temperament'] }, sequence([(sturdyIndex + 0.5) / rolls.temperaments.length], 0));
-    assert.deepEqual(generator.visibleResistances(sturdy.resistancesAndVulnerabilities), ['Damage Resistance: 10%', 'Limb Damage Resistance: 10%']);
+    assert.deepEqual(generator.visibleResistances(sturdy.resistancesAndVulnerabilities), [
+      'Damage Resistance: 10%: Resistance to taking physical attacks. Effectively doubles Defense against them.',
+      'Limb Damage Resistance: 10%: Resistance to taking Limb Damage upon being attacked. Instead of 1/5 their CON, they take Limb Damage after taking damage equal to 1/10 of their CON.'
+    ]);
   } finally { generator.generateStats = original; }
 });
 
@@ -1417,7 +1454,7 @@ test('all temperament entries generate successfully and sensitive grants ten ski
         assert.equal(npc.skills.length, 10);
         assert.equal(new Set(npc.skills).size, 10);
         assert.ok(npc.skills.every(skill => skill.endsWith('+30%')));
-        assert.equal(generator.visibleResistances(npc.resistancesAndVulnerabilities).length, 12);
+        assert.equal(generator.visibleResistances(npc.resistancesAndVulnerabilities).length, 14);
       }
     }
   } finally { generator.generateStats = original; }
@@ -1434,7 +1471,7 @@ test('new temperament entries apply immediate effects and scale Iron will resist
     const volatile = generator.generate({ type: 'DRAGON', age: 25, traitCategories: ['temperament'] },
       sequence([(volatileIndex + 0.5) / rolls.temperaments.length], 0));
     assert.equal(volatile.stats.STR, 35);
-    assert.ok(generator.visibleResistances(volatile.resistancesAndVulnerabilities).includes('Frenzy Vulnerability'));
+    assert.ok(generator.visibleResistances(volatile.resistancesAndVulnerabilities).some(value => value.startsWith('Frenzy Vulnerability')));
 
     const curiousIndex = rolls.temperaments.findIndex(item => item.name === 'Curious');
     const curious = generator.generate({ type: 'DRAGON', age: 25, traitCategories: ['temperament'] },
@@ -1447,7 +1484,7 @@ test('new temperament entries apply immediate effects and scale Iron will resist
       sequence([(ironWillIndex + 0.5) / rolls.temperaments.length, 0.5], 0.5));
     assert.equal(ironWill.level, 3);
     for (const name of ['Magical', 'Fear', 'Charm']) {
-      assert.ok(generator.visibleResistances(ironWill.resistancesAndVulnerabilities).includes(`${name} Resistance: 3%`));
+      assert.ok(generator.visibleResistances(ironWill.resistancesAndVulnerabilities).some(value => value.startsWith(`${name} Resistance: 3%`)));
     }
 
     const selflessIndex = rolls.temperaments.findIndex(item => item.name === 'Selfless');

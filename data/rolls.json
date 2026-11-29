@@ -19,10 +19,45 @@
     "Charm",
     "Fire",
     "Frost",
+    "Darkness",
+    "Light",
     "Insomnia",
     "Electric",
     "Frenzy"
   ],
+  "resistanceDescriptions": {
+    "Damage": {
+      "resistance": "Resistance to taking physical attacks. Effectively doubles Defense against them.",
+      "vulnerability": "When Vulnerable, they take double physical damage."
+    },
+    "Limb Damage": {
+      "resistance": "Resistance to taking Limb Damage upon being attacked. Instead of 1/5 their CON, they take Limb Damage after taking damage equal to 1/10 of their CON."
+    },
+    "Magical": {
+      "resistance": "Resistance to taking magical damage. Effectively doubles Resist against it.",
+      "vulnerability": "When Vulnerable, the opponent may treat their own Power stat as though it has been doubled."
+    },
+    "Fear": {
+      "resistance": "Resistance to magical fear or otherwise. If something were to cause fear, the target may double their Resist to resist it.",
+      "vulnerability": "If vulnerable, the opponent may double their stat to inflict fear."
+    },
+    "Charm": {
+      "resistance": "Resistance to being charmed or seduced, magical or otherwise. Seduction rolls against the target must be a critical success to work. To combat magical charm, the target may treat their own Resist as double.",
+      "vulnerability": "When vulnerable, the opponent may double their stat to charm."
+    },
+    "Light": {
+      "resistance": "When resistant, the user doubles their Defense against light attacks. However, they halve the effects of light healing.",
+      "vulnerability": "When vulnerable, the opponent doubles their light Power. However, the user takes double healing effectiveness."
+    },
+    "Insomnia": {
+      "resistance": "Resistance to the negative effects of Insomnia. With Insomnia Resistance, the user may halve the negative effects of not sleeping.",
+      "vulnerability": "With Insomnia Vulnerability, they double the negative effects."
+    },
+    "Frenzy": {
+      "resistance": "Double your Resist to resisting a Frenzy.",
+      "vulnerability": "When Vulnerable, Frenzy Resist must be rolled even in lower-stakes situations, or the spellcaster inducing a Frenzy has doubled Power to do so."
+    }
+  },
   "weapons": {
     "unarmedChance": 0.3,
     "groups": [
@@ -741,6 +776,11 @@
       {
         "name": "Prodigy",
         "description": "Pick a stat. All values added to that stat are doubled, for a maximum of 4.",
+        "levelRange": [1, 1]
+      },
+      {
+        "name": "Prodigal",
+        "description": "When charging spells, only two turns are needed.",
         "levelRange": [1, 1]
       },
       {
