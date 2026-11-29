@@ -821,11 +821,6 @@
         "description": "All stat gain for this creature is randomized.",
         "levelRange": [1, 1],
         "redistributeStats": true
-      },
-      {
-        "name": "Forsaken",
-        "description": "This creature has been forsaken by the Gods.",
-        "levelRange": [1, 1]
       }
     ],
     "raceTitles": [
