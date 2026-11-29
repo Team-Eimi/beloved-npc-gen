@@ -784,11 +784,6 @@
         "levelRange": [1, 1]
       },
       {
-        "name": "Beloved",
-        "description": "A Goddess grants you use of a skill.",
-        "levelRange": [1, 1]
-      },
-      {
         "name": "Hero",
         "description": "All EXP gain is multiplied by 5.",
         "levelRange": [1, 1]
